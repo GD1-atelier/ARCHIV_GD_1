@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GD1 - Archiv Chodba</title>
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+  <link rel="dns-prefetch" href="https://res.cloudinary.com">
+  <style>
+    @font-face {
+      font-family: 'Helvetica Neue';
+      src: url('fonts/HelveticaNeueRoman.otf') format('opentype');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Helvetica Neue';
+      src: url('fonts/HelveticaNeueMedium.otf') format('opentype');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Meltmino';
+      src: url('fonts/Meltmino-Regular.otf') format('opentype');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Meltmino';
+      src: url('fonts/Meltmino-Medium.otf') format('opentype');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+
+    :root {
+      --bg: #000000;
+      --text: #ffffff;
+      --black: #000000;
+      --white: #ffffff;
+      --fluo: #FF4709;
+      --wall-offset: 8vw;
+      --perspective: 520px;
+      --left-wall-angle: 90deg;
+      --right-wall-angle: -90deg;
+      --scene-scale: 1;
+      --scene-y: 0px;
+      --bar-h: 56px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-weight: 400; overflow: hidden; overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    }
+
+    a { color: inherit; text-decoration: none; outline: none; }
+
+    /* =========================================================
+       NAV / MENU
+       ========================================================= */
+    .nav-panel {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--bar-h);
+      z-index: 1600; overflow: hidden; background: var(--black); color: var(--white);
+      transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    body.menu-open .nav-panel {
+      height: calc(100vh - 240px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .nav-bar {
+      height: var(--bar-h); display: flex; justify-content: space-between;
+      align-items: center; padding: 0 40px;
+    }
+    .nav-corner-title {
+      font-family: 'Helvetica Neue', sans-serif; font-size: 13px;
+      letter-spacing: 0.02em; text-transform: uppercase; font-weight: 400;
+    }
+    .menu-toggle {
+      width: 40px; height: var(--bar-h); display: flex; align-items: center;
+      justify-content: flex-end; border: 0; padding: 0; background: transparent;
+      color: var(--white); cursor: pointer; position: relative;
+    }
+    .menu-lines { position: relative; display: block; width: 40px; height: 9px; }
+    .menu-line {
+      position: absolute; left: 0; width: 100%; height: 1px; background: currentColor;
+      transition: transform 0.3s ease, top 0.3s ease, background-color 0.2s ease;
+    }
+    .menu-toggle:hover .menu-line,
+    .menu-toggle:focus-visible .menu-line,
+    .menu-toggle:active .menu-line,
+    body.menu-open .menu-toggle .menu-line { background: var(--fluo); }
+    .menu-line:first-child { top: 0; }
+    .menu-line:last-child { top: 8px; }
+    body.menu-open .menu-line:first-child { top: 4px; transform: rotate(10deg); }
+    body.menu-open .menu-line:last-child { top: 4px; transform: rotate(-10deg); }
+
+    .menu-content {
+      display: grid; grid-template-columns: 1.15fr 0.85fr;
+      padding: 40px; height: calc(100% - var(--bar-h));
+      opacity: 0; transform: translateY(-10px);
+      transition: opacity 0.3s ease 0.1s, transform 0.3s ease 0.1s;
+      pointer-events: none; overflow: hidden;
+    }
+    body.menu-open .menu-content { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    .menu-col-left {
+      display: flex; flex-direction: column; padding-right: 40px;
+      /* Odstraněno justify-content: space-between — text bude zarovnaný shora */
+    }
+    .menu-col-right {
+      display: flex; flex-direction: column; position: relative;
+      /* Odstraněno justify-content: space-between — zarovnáno shora s levým sloupcem */
+    }
+
+    .menu-headline {
+      font-family: 'Helvetica Neue', sans-serif; font-weight: 500;
+      font-size: clamp(40px, 5.5vw, 76px); line-height: 1.05;
+      margin-bottom: 40px; letter-spacing: 0.01em;
+    }
+    .text-grid-row { display: grid; grid-template-columns: 120px 1fr; margin-bottom: 30px; }
+    .row-label {
+      font-family: 'Meltmino', sans-serif; font-weight: 500; font-size: 11px;
+      text-transform: uppercase; letter-spacing: 0.05em; padding-top: 2px;
+    }
+    .row-content {
+      font-family: 'Helvetica Neue', sans-serif; font-size: 12px; line-height: 1.45;
+      letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.85); max-width: 480px;
+    }
+    .row-content p { margin-bottom: 16px; }
+
+    .hover-target { transition: color 0.2s ease, text-decoration-color 0.2s ease; cursor: pointer; }
+    .hover-target .svg-arrow { transition: stroke 0.2s ease; }
+    .hover-target:hover, .hover-target:focus-visible, .hover-target:active,
+    .hover-target:hover .underline-text, .hover-target:focus-visible .underline-text,
+    .hover-target:active .underline-text { color: var(--fluo); text-decoration-color: var(--fluo) !important; }
+    .hover-target:hover .svg-arrow, .hover-target:focus-visible .svg-arrow,
+    .hover-target:active .svg-arrow { stroke: var(--fluo); }
+
+    .off-web-link {
+      align-self: flex-start; display: flex; flex-direction: column;
+      font-family: 'Meltmino', sans-serif; font-size: 10px; line-height: 1.5;
+      letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 30px;
+    }
+    .off-web-link .svg-arrow { align-self: flex-start; margin-bottom: 8px; }
+    .underline-text {
+      text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+      text-decoration-color: rgba(255, 255, 255, 0.5); transition: text-decoration-color 0.2s ease;
+    }
+    .contact-intro-text {
+      font-family: 'Meltmino', sans-serif; text-transform: uppercase; font-size: 10px;
+      letter-spacing: 0.05em; line-height: 1.5; color: rgba(255,255,255,0.7); margin-bottom: 20px;
+    }
+    .contact-email {
+      display: block; font-family: 'Helvetica Neue', sans-serif; font-size: 12px;
+      letter-spacing: 0.03em; color: var(--white); text-decoration: underline;
+      text-underline-offset: 3px; text-decoration-thickness: 1px;
+      text-decoration-color: rgba(255, 255, 255, 0.5); margin-bottom: 8px; text-transform: uppercase;
+    }
+    .newsletter-block { max-width: 480px; margin-top: 30px; }
+    .newsletter-headline {
+      font-family: 'Meltmino', sans-serif; font-size: 24px; line-height: 1.1;
+      font-weight: 500; letter-spacing: 0.02em; margin-bottom: 12px;
+      display: inline-flex; align-items: flex-end;
+    }
+    .newsletter-headline .underline-text { text-decoration-thickness: 2px; }
+    .newsletter-headline .inline-arrow { margin-left: 8px; transform: translateY(-2px); }
+    .newsletter-text {
+      font-family: 'Meltmino', sans-serif; font-size: 10px; line-height: 1.5;
+      letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* =========================================================
+       BOTTOM UI
+       ========================================================= */
+    .floating-address {
+      position: fixed; top: 90px; left: 32%;
+      font-family: 'Meltmino', sans-serif; font-size: 10px; line-height: 1.5;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--white);
+      z-index: 100; pointer-events: none; transition: opacity 0.3s;
+    }
+
+    .bottom-interface {
+      position: fixed; bottom: 40px; left: 0; width: 100%;
+      display: flex; justify-content: center; z-index: 100; pointer-events: none;
+    }
+    .bottom-strict-grid {
+      display: grid; grid-template-columns: 210px 210px;
+      grid-template-rows: auto auto auto;
+      grid-template-areas: "hint empty1" "btn-left btn-right" "empty2 desc";
+      pointer-events: auto;
+    }
+    .scroll-hint-text {
+      grid-area: hint; font-family: 'Meltmino', sans-serif; font-weight: 400;
+      font-size: 13px; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase;
+      /* ORANŽOVÁ barva */
+      color: var(--fluo);
+      margin-bottom: 12px;
+    }
+    .btn {
+      display: flex; justify-content: space-between; align-items: center;
+      width: 210px; height: 72px; padding: 0 20px 0 24px;
+      font-family: 'Meltmino', sans-serif; font-weight: 500; font-size: 20px;
+      line-height: 1.1; text-transform: uppercase; cursor: pointer;
+      transition: all 0.2s ease; position: relative;
+    }
+    .btn-text { text-align: left; }
+    .btn-white { grid-area: btn-left; background: var(--white); color: var(--black); border: 1px solid var(--white); z-index: 1; }
+    .btn-white:hover, .btn-white:focus-visible, .btn-white:active { background: var(--fluo); border-color: var(--fluo); color: var(--black); }
+    .btn-outline { grid-area: btn-right; background: var(--black); color: var(--white); border: 1px solid var(--white); margin-left: -1px; z-index: 1; }
+    .btn-outline .svg-arrow { transition: stroke 0.2s ease; }
+    .btn-outline:hover, .btn-outline:focus-visible, .btn-outline:active { border-color: var(--fluo); color: var(--fluo); z-index: 2; }
+    .btn-outline:hover .svg-arrow, .btn-outline:focus-visible .svg-arrow, .btn-outline:active .svg-arrow { stroke: var(--fluo); }
+    .bottom-desc {
+      grid-area: desc; font-family: 'Helvetica Neue', sans-serif; font-size: 13px;
+      line-height: 1.35; letter-spacing: 0.01em; color: var(--white);
+      text-align: left; margin-top: 16px; width: 380px;
+    }
+    .svg-arrow { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.2; fill: none; stroke-linecap: square; stroke-linejoin: miter; }
+    .svg-arrow-up { width: 26px; height: 26px; stroke-width: 1.2; }
+    .svg-arrow-up-right { width: 24px; height: 24px; stroke-width: 1.2; }
+
+    /* =========================================================
+       3D TUNEL
+       ========================================================= */
+    .stage {
+      position: fixed; inset: 0; overflow: hidden;
+      perspective: var(--perspective); perspective-origin: 50% 50%;
+      background: #000; touch-action: none;
+    }
+    .tunnel-scene {
+      position: absolute; inset: 0; transform-style: preserve-3d;
+      transform: translateY(var(--scene-y)) scale(var(--scene-scale));
+      transform-origin: center center;
+    }
+    .tunnel-wall {
+      position: absolute; top: 0; width: 1px; height: 100vh;
+      transform-style: preserve-3d; will-change: transform; backface-visibility: hidden;
+    }
+    .w-left-tunnel { left: var(--wall-offset); transform-origin: left center; transform: rotateY(var(--left-wall-angle)); }
+    .w-right-tunnel { right: var(--wall-offset); transform-origin: right center; transform: rotateY(var(--right-wall-angle)) scaleX(-1); }
+    .tunnel-track {
+      position: absolute; left: 0; top: 0; width: 1px; height: 100vh;
+      transform-style: preserve-3d; will-change: transform; backface-visibility: hidden;
+    }
+    .t-card {
+      position: absolute; display: flex; align-items: center; justify-content: center;
+      background: transparent; border: none; box-shadow: none;
+      transform-style: preserve-3d; transform-origin: center center;
+      backface-visibility: hidden; contain: layout paint style;
+    }
+    .t-media {
+      width: 100%; height: 100%; display: block; pointer-events: none;
+      backface-visibility: hidden; object-fit: contain;
+      /* Obrázky začínají neviditelné, zobrazí se po načtení */
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .t-media.is-visible {
+      opacity: 1;
+    }
+    /* Skryté dokud nemají src */
+    img.t-media:not([src]),
+    video.t-media:not([src]) {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    .preloader {
+      position: fixed; inset: 0; z-index: 2000; display: flex;
+      align-items: center; justify-content: center; background: var(--bg);
+      color: var(--white); font-family: 'Meltmino', sans-serif;
+      font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    .preloader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    /* =========================================================
+       RESPONSIVE
+       ========================================================= */
+    @media (min-width: 1440px) {
+      :root { --wall-offset: 10vw; --perspective: 590px; }
+      .nav-bar { padding: 0 52px; }
+      .floating-address { left: 34%; }
+      .bottom-interface { bottom: 54px; }
+      .menu-headline { font-size: clamp(58px, 4.8vw, 88px); }
+    }
+
+    @media (max-width: 1024px) {
+      :root { --wall-offset: 14vw; --perspective: 660px; --left-wall-angle: 80deg; --right-wall-angle: -80deg; --scene-scale: 0.94; }
+      body.menu-open .nav-panel { height: 100dvh; }
+      .nav-bar { padding: 0 24px; }
+      .menu-content { grid-template-columns: 1fr; gap: 34px; height: calc(100dvh - var(--bar-h)); padding: 28px 24px 40px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      .menu-col-left, .menu-col-right { padding-right: 0; gap: 28px; }
+      .menu-headline { font-size: clamp(38px, 8vw, 72px); margin-bottom: 28px; }
+      .text-grid-row { grid-template-columns: 92px 1fr; gap: 18px; }
+      .row-content { max-width: 680px; font-size: 13px; }
+      .floating-address { top: 82px; left: 24px; }
+      .bottom-interface { bottom: max(22px, env(safe-area-inset-bottom)); padding: 0 24px; }
+      .bottom-strict-grid { width: min(100%, 430px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .btn { width: 100%; height: 68px; font-size: clamp(17px, 2.4vw, 20px); padding: 0 18px; }
+      .bottom-desc { width: min(100%, 380px); font-size: 12px; }
+    }
+
+    @media (max-width: 700px) {
+      :root {
+        --bar-h: 52px;
+        /* OPRAVENO: Mobil: stěny nyní tvoří perspektivu chodby, ne divný kříž. */
+        --wall-offset: 2vw; /* Posunuto blíže k okrajům pro hlubší vjem */
+        --perspective: 1000px; /* Větší perspektiva pro delší chodbu */
+        --left-wall-angle: 90deg; /* Kolmá stěna jako na PC */
+        --right-wall-angle: -90deg;
+        --scene-scale: 0.86;
+        --scene-y: -1vh;
+      }
+      .nav-bar { padding: 0 16px; }
+      .nav-corner-title { font-size: 11px; }
+      .menu-toggle, .menu-lines { width: 34px; }
+      .menu-content { padding: 22px 16px 92px; }
+      .menu-headline { font-size: clamp(31px, 11vw, 50px); line-height: 1; }
+      .text-grid-row { display: block; margin-bottom: 24px; }
+      .row-label { display: block; margin-bottom: 10px; }
+      .row-content, .contact-email { font-size: 12px; }
+      .row-content br, .contact-intro-text br, .newsletter-text br, .bottom-desc br, .underline-text br { display: none; }
+      .newsletter-headline { font-size: 22px; }
+      .floating-address { top: 76px; left: 16px; max-width: calc(100vw - 32px); font-size: 9px; }
+      .bottom-interface { bottom: max(14px, env(safe-area-inset-bottom)); padding: 0 14px; }
+      .bottom-strict-grid { width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "hint hint" "btn-left btn-right" "desc desc"; }
+      .scroll-hint-text { font-size: 11px; margin-bottom: 9px; }
+      .btn { height: 58px; min-width: 0; padding: 0 12px; font-size: clamp(14px, 4.3vw, 17px); }
+      .svg-arrow-up, .svg-arrow-up-right { width: 20px; height: 20px; }
+      .bottom-desc { width: 100%; max-width: 340px; justify-self: end; margin-top: 10px; font-size: 11px; line-height: 1.3; }
+    }
+
+    @media (max-width: 420px) {
+      :root {
+        --wall-offset: 1vw;
+        --perspective: 1100px;
+        --scene-scale: 0.80;
+      }
+      .bottom-desc { max-width: 300px; }
+    }
+
+    @media (hover: none) {
+      .menu-toggle:hover .menu-line { background: currentColor; }
+      body.menu-open .menu-toggle .menu-line, .menu-toggle:active .menu-line { background: var(--fluo); }
+    }
+  </style>
+</head>
+<body>
+  <div id="preloader" class="preloader">LOADING</div>
+
+  <header class="nav-panel" id="navPanel">
+    <div class="nav-bar">
+      <div class="nav-corner-title">ATELIÉR GRAFICKÝ DESIGN I.</div>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">
+        <span class="menu-lines" aria-hidden="true">
+          <span class="menu-line"></span>
+          <span class="menu-line"></span>
+        </span>
+      </button>
+    </div>
+
+    <div class="menu-content">
+      <div class="menu-col-left">
+        <h1 class="menu-headline">FORM FOLLOWS<br>THE QUESTION</h1>
+        <div class="text-grid-row">
+          <span class="row-label">O NÁS</span>
+          <div class="row-content">
+            <p>Ateliér Grafický design 1 na FUD UJEP je místo, kde design začíná myšlenkou — ještě před první skicou. Pracujeme napříč typografií, tiskem, obrazem, digitálním prostředím a technologií. Stírají se tu role vedoucího a studenta: tvoříme jako kolektiv, který spoluvytváří vizualitu knih, výstav, institucí i veřejného prostoru.</p>
+            <p>Graphic Design 1 at FAD UJEP is a place where design begins with a question — before the first sketch. We work across typography, print, image, digital environments and technology. The roles of teacher and student blur here: we create as a collective, shaping the visual identity of books, exhibitions, institutions and public space.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-col-right">
+        <a href="https://fud.ujep.cz" target="_blank" class="off-web-link hover-target">
+          <svg class="svg-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10M17 7L7 17"/></svg>
+          <span class="underline-text">OFICIÁLNÍ WEB ATELIÉRU / OFFICIAL STUDIO WEBSITE.</span>
+        </a>
+        <div class="text-grid-row">
+          <span class="row-label">KONTAKT</span>
+          <div class="row-content">
+            <p class="contact-intro-text">PORTFOLIA, SPOLUPRÁCE, NABÍDKY NEBO DOTAZY /<br>PORTFOLIOS, COLLABORATIONS, OFFERS OR QUESTIONS:</p>
+            <a href="mailto:marek.fanta@ujep.cz" class="contact-email hover-target">MAREK.FANTA@UJEP.CZ (MAREK FANTA)</a>
+            <a href="mailto:adam.uchytil@ujep.cz" class="contact-email hover-target">ADAM.UCHYTIL@UJEP.CZ (ADAM UCHYTIL)</a>
+          </div>
+        </div>
+        <div class="newsletter-block">
+          <div class="newsletter-headline hover-target">
+            <span class="underline-text">SUBSCRIBE<br>NEWSLETTER</span>
+            <svg class="svg-arrow inline-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10M17 7L7 17"/></svg>
+          </div>
+          <p class="newsletter-text">NOVINKY Z ATELIÉRU: KLAUZURY, PROJEKTY, VÝSTAVY A OPEN CALLY /<br>STUDIO NEWS: FINAL WORKS, PROJECTS, EXHIBITIONS AND OPEN CALLS.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="floating-address">
+    ATELIÉR GRAFICKÝ DESIGN 1 / FAKULTA<br>
+    UMĚNÍ A DESIGNU / UNIVERZITA J. E.<br>
+    PURKYNĚ V ÚSTÍ NAD LABEM
+  </div>
+
+  <div class="bottom-interface">
+    <div class="bottom-strict-grid">
+      <div class="scroll-hint-text">SCROLL. FEEL THE VISION.<br>ENTER THE SPACE.</div>
+      <button class="btn btn-white" type="button" onclick="window.open('https://gd1archive.tumblr.com/index', '_blank')">
+        <span class="btn-text">ENTER<br>ARCHIV</span>
+        <svg class="svg-arrow svg-arrow-up" viewBox="0 0 24 24"><path d="M12 21V4M6 10l6-6 6 6"/></svg>
+      </button>
+      <button class="btn btn-outline" type="button" onclick="window.open('https://www.instagram.com/gd1_fud/', '_blank')">
+        <span class="btn-text">ENTER<br>INSTAGRAM</span>
+        <svg class="svg-arrow svg-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10"/></svg>
+      </button>
+      <div class="bottom-desc">
+        archiv identity, typografie, tisku, obrazů a prostoru /<br>
+        archive of identities, type, print, screens and spaces.
+      </div>
+    </div>
+  </div>
+
+  <main class="stage" aria-label="Vstupní chodba archivu GD1">
+    <div class="tunnel-scene" aria-hidden="true">
+      <div class="tunnel-wall w-left-tunnel">
+        <div class="tunnel-track" id="tunnel-track-left"></div>
+      </div>
+      <div class="tunnel-wall w-right-tunnel">
+        <div class="tunnel-track" id="tunnel-track-right"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /* =========================================================
+       VIEWPORT PROFILE
+       ========================================================= */
+    function getViewportProfile() {
+      const width = Math.max(document.documentElement.clientWidth, window.innerWidth || 0);
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+
+      if (width <= 700) {
+        return {
+          isMobileCorridor: true,
+          blockLength: 7800, scrollSpeed: 1.36,
+          // Fotky na mobilu necháváme po načtení v paměti. Proto je prepare zóna větší,
+          // ale videa držíme pořád přísně limitovaná, aby se stránka nezačala sekat.
+          maxPreparedImages: 56, imagePrepareDistance: 7800,
+          maxPreparedVideos: 2, maxPlayingVideos: 1,
+          videoPrepareDistance: 3000, videoPlayDistance: 2300,
+          warmupCriticalVideos: 0, retryIntervalMs: 900,
+          // Menší karty + menší hero rozdíl = obrázky působí jako nalepené na stěně,
+          // ne jako obří šikmá koláž přes střed chodby.
+          cardScale: width <= 420 ? 0.48 : 0.54, heroScale: 0.68,
+          rightOffsetRatio: 0.50, rightRhythm: 1,
+          // Focus je blíž ke středu průchodu; tím se mobilní tunel nelepí jen k boční hraně.
+          focusPoint: 560, initialImageCount: 18,
+          dragMultiplier: coarse ? 2.8 : 3.4,
+        };
+      }
+      if (width <= 1024) {
+        return {
+          blockLength: 9800, scrollSpeed: 1.75,
+          maxPreparedImages: 34, imagePrepareDistance: 7200,
+          maxPreparedVideos: 5, maxPlayingVideos: 3,
+          videoPrepareDistance: 4500, videoPlayDistance: 3600,
+          warmupCriticalVideos: 1, retryIntervalMs: 700,
+          cardScale: 0.74, heroScale: 0.94,
+          rightOffsetRatio: 0.46, rightRhythm: 1.08,
+          focusPoint: 1350, initialImageCount: 16,
+          dragMultiplier: coarse ? 3.4 : 4,
+        };
+      }
+      return {
+        blockLength: width >= 1440 ? 12800 : 11200,
+        scrollSpeed: width >= 1440 ? 1.9 : 2,
+        maxPreparedImages: width >= 1440 ? 48 : 42,
+        imagePrepareDistance: width >= 1440 ? 9200 : 8200,
+        maxPreparedVideos: width >= 1440 ? 7 : 6,
+        maxPlayingVideos: width >= 1440 ? 4 : 3,
+        videoPrepareDistance: width >= 1440 ? 5800 : 5200,
+        videoPlayDistance: width >= 1440 ? 4600 : 4000,
+        warmupCriticalVideos: 1, retryIntervalMs: 700,
+        cardScale: width >= 1440 ? 0.96 : 0.9, heroScale: width >= 1440 ? 1.08 : 1,
+        rightOffsetRatio: 0.43, rightRhythm: 1.12,
+        focusPoint: 1900, initialImageCount: 18,
+        dragMultiplier: 4,
+      };
+    }
+
+    const CONFIG = { cloneCount: 2, leftSeed: 113, rightSeed: 1291, preloaderMinimumMs: 800, ...getViewportProfile() };
+
+    /* =========================================================
+       CLOUDINARY URL TUNING
+       ========================================================= */
+    function tuneDeliveryUrl(url) {
+      const imageWidth = CONFIG.cardScale < 0.7 ? 820 : CONFIG.cardScale < 0.85 ? 980 : 1200;
+      const videoWidth = CONFIG.cardScale < 0.7 ? 640 : CONFIG.cardScale < 0.85 ? 820 : 980;
+      const transform = url.includes("/video/upload/")
+        ? `f_auto,q_auto:eco,w_${videoWidth},c_limit`
+        : `f_auto,q_auto,w_${imageWidth},c_limit`;
+      return url.replace(/\/(image|video)\/upload\/(?:[^/]+\/)*v/, (match, type) => `/${type}/upload/${transform}/v`);
+    }
+
+    const files = [
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030413/01_gytbsf.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030426/02_vkwpqh.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030437/03_ahoqzd.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030443/04_oqak7o.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030450/05_tmbidh.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030455/06_i1dpdh.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030466/07_g4n2ga.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030471/08_a61vs0.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030481/09_i7nvjw.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030491/10_t2kc55.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030495/11_yzad3q.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030500/12_icqlbh.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030504/13_mgfrdq.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030552/14_qai5pb.webp",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781030562/15_nrknbl.webp",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030588/16_f4dsqq.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030608/17_trpqqy.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030626/19_mgfi1g.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030637/20_hrwrjm.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030648/21_fx9cbk.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030663/22_qcwa00.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030679/23_pyw1ya.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781030698/24_bckhnd.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781043085/25_hxles1.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781043116/26_xze10d.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781043147/27_suvb8l.mp4",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781043196/28_pq6ucu.mp4",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043200/29_momskm.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043204/30_h6s9ib.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043208/31_lb6dbk.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043214/32_kkerob.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043218/33_crbgbo.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043220/34_hwetsg.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043222/35_bbzjoh.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043226/36_dx3ned.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043228/37_f1t0nq.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043231/38_wpq30k.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043234/39_htke1k.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043237/40_qppfci.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043240/41_iddfnp.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043243/42_hraeif.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043246/43_kvnnic.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043250/44_ffxycg.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043253/45_boh81k.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043255/46_a514cd.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043266/48_ac5lrf.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043284/49_mwndlm.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043288/50_aefjhx.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043294/51_xywaqc.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043309/52_jenupn.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043313/53_npkxmr.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043317/54_zwevlg.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043320/55_iw2n2p.jpg",
+      "https://res.cloudinary.com/dic1fjncp/video/upload/q_auto/f_auto/v1781043349/56_e1fio7.mp4",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043357/57_axbrkm.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043365/58_no0ics.jpg",
+      "https://res.cloudinary.com/dic1fjncp/image/upload/q_auto/f_auto/v1781043384/59_p5evnx.jpg",
+    ].map(tuneDeliveryUrl);
+
+    /* =========================================================
+       SEEDED RANDOM & SHUFFLE
+       ========================================================= */
+    function seededRandom(seed) {
+      let value = seed % 2147483647;
+      if (value <= 0) value += 2147483646;
+      return function() {
+        value = (value * 16807) % 2147483647;
+        return (value - 1) / 2147483646;
+      };
+    }
+
+    function shuffleStable(array, rng) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function mediaId(path) {
+      return path.split("/").pop().replace(/\.[^.]+$/, "");
+    }
+
+    /* =========================================================
+       COMPOSITION BUILDER
+       Pravidla bez výjimek:
+       1. Každé id se v ordered[] vyskytuje PRÁVĚ JEDNOU — žádné
+          duplikáty uvnitř jednoho blockLength.
+       2. cloneCount kopie jsou přesně o blockLength dál — takže
+          na hranici bloků jsou dvě instance vzdáleny přesně
+          blockLength. "Visible window" (co uživatel vidí najednou)
+          je vždy << blockLength, takže se nikdy nepotká.
+       3. Na levé a pravé stěně nesmí být stejné id v "visible window"
+          — separateMatchingMedia to vynucuje.
+       4. Slot grid ± 12% jitter — rovnoměrné pokrytí, žádné díry.
+       ========================================================= */
+    function buildComposition(seed, side) {
+      const rng = seededRandom(seed);
+
+      // Každý soubor použijeme JEDNOU — žádné duplikáty uvnitř bloku
+      const images = shuffleStable(files.filter(f => !f.endsWith(".mp4")), seededRandom(seed + 3));
+      const videos = shuffleStable(files.filter(f => f.endsWith(".mp4")), seededRandom(seed + 17));
+
+      // Interleave: 1 video každé ~4 obrázky
+      const ordered = [];
+      let vi = 0, ii = 0;
+      while (ii < images.length || vi < videos.length) {
+        for (let k = 0; k < 4 && ii < images.length; k++, ii++) ordered.push(images[ii]);
+        if (vi < videos.length) ordered.push(videos[vi++]);
+      }
+
+      const count = ordered.length; // přesný počet unikátních souborů
+      const mobileCorridor = Boolean(CONFIG.isMobileCorridor);
+      const narrow = CONFIG.cardScale < 0.8;
+      const lanes = mobileCorridor
+        // Hustší vertikální rytmus pro mobil: fotky jsou víc „na stěně“ a nejsou rozházené přes celou výšku.
+        ? (side === "right" ? [4, 12, 21, 30, 39, 48, 57, 66, 75, 84, 93] : [5, 14, 23, 32, 41, 50, 59, 68, 77, 86, 95])
+        : narrow
+          ? (side === "right" ? [-4, 8, 22, 38, 54, 70, 86, 101] : [-6, 6, 20, 36, 52, 68, 84, 100])
+          : (side === "right" ? [-3, 4, 12, 23, 35, 48, 62, 76, 90, 103] : [-4, 5, 15, 27, 39, 52, 66, 80, 94, 104]);
+
+      // Slot grid: blockLength rovnoměrně rozděleno na count slotů
+      // Každý item dostane JEDEN slot → žádné id se neopakuje v blockLength
+      const slotSize = CONFIG.blockLength / count;
+      // Na mobilu menší jitter = jasnější chodba a méně náhodný chaos.
+      const MAX_JITTER = slotSize * (mobileCorridor ? 0.07 : 0.12);
+      const sideOffset = side === "right"
+        ? CONFIG.blockLength * CONFIG.rightOffsetRatio
+        : CONFIG.blockLength * (mobileCorridor ? 0.50 : 0.06);
+      const rhythm = side === "right" ? CONFIG.rightRhythm : 1;
+
+      const items = [];
+
+      ordered.forEach((path, index) => {
+        const id = mediaId(path);
+        const isVideo = path.endsWith(".mp4");
+        const isHero = side === "right" ? index % 7 === 3 : index % 8 === 0;
+        const isTall = side === "right" ? index % 6 === 1 : index % 5 === 2;
+        const isWide = side === "right" ? index % 4 === 2 : index % 5 === 4;
+
+        let width = isHero ? 710 + rng() * 310 : 335 + rng() * 405;
+        let height = isHero ? 495 + rng() * 300 : 290 + rng() * 380;
+        width *= isHero ? CONFIG.cardScale * CONFIG.heroScale : CONFIG.cardScale;
+        height *= isHero ? CONFIG.cardScale * CONFIG.heroScale : CONFIG.cardScale;
+        if (isVideo) { width *= 1.08; height *= 1.02; }
+        if (isTall)  { height *= mobileCorridor ? 1.18 : 1.32; width *= mobileCorridor ? 0.92 : 0.86; }
+        if (isWide)  { width *= mobileCorridor ? 1.18 : 1.32; height *= mobileCorridor ? 0.88 : 0.82; }
+        width  = Math.round(Math.min(width,  mobileCorridor ? 560 : 1080));
+        height = Math.round(Math.min(height, mobileCorridor ? 520 : 920));
+
+        const lane = lanes[(index * 5 + Math.floor(rng() * lanes.length)) % lanes.length];
+        const laneJitter = mobileCorridor ? 2.1 : 5;
+        const top  = Math.max(-8, Math.min(108, lane + (rng() * laneJitter * 2 - laneJitter)));
+
+        // Deterministická slot pozice + malý jitter
+        const jitter = (rng() - 0.5) * 2 * MAX_JITTER;
+        const left = (sideOffset + index * slotSize * rhythm + jitter + CONFIG.blockLength * 4) % CONFIG.blockLength;
+
+        const z      = Math.round(rng() * (mobileCorridor ? 150 : 270) - (mobileCorridor ? 75 : 135));
+        const sideLean = mobileCorridor ? (side === "left" ? -0.65 : 0.65) : 0;
+        const rotate = (sideLean + rng() * (mobileCorridor ? 1.7 : 4.25) - (mobileCorridor ? 0.85 : 2.125)).toFixed(2);
+        const zIndex = Math.round(1000 + z + index);
+
+        items.push({ id, path, isVideo, width, height, top, left, z, rotate, zIndex });
+      });
+      return items;
+    }
+
+    /* =========================================================
+       CROSS-SIDE SEPARATION
+       Zajišťuje že na OBOU stěnách naproti sobě není stejné id
+       ve stejném "visible window" (≈ 3 sloty šířky).
+       Běží iterativně dokud nejsou všechny kolize vyřešeny.
+       ========================================================= */
+    function separateMatchingMedia(primary, secondary) {
+      // Visible window = přibližně kolik blockLength vidíme najednou
+      // Konzervativně: 3 × slotSize obou stran
+      const slotSize   = CONFIG.blockLength / files.length;
+      const viewWindow = slotSize * 3.5;
+      const nudge      = slotSize * 1.1; // posun o 1 slot + trochu
+
+      for (let pass = 0; pass < 12; pass++) {
+        let changed = false;
+        secondary.forEach(item => {
+          const clash = primary.some(other => {
+            if (other.id !== item.id) return false;
+            const d = Math.abs(other.left - item.left);
+            return Math.min(d, CONFIG.blockLength - d) < viewWindow;
+          });
+          if (clash) {
+            item.left = (item.left + nudge) % CONFIG.blockLength;
+            changed = true;
+          }
+        });
+        if (!changed) break;
+      }
+    }
+
+    /* =========================================================
+       DOM GENERATION — obrázky začínají jako prázdné placeholdery
+       src se nastaví až lazy loaderem, nikdy přímo v HTML
+       ========================================================= */
+    function mediaMarkup(item) {
+      if (item.isVideo) {
+        return `<video class="t-media t-video" data-src="${item.path}" muted defaultMuted loop playsinline webkit-playsinline preload="none" disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback"></video>`;
+      }
+      return `<img class="t-media" data-src="${item.path}" alt="" />`;
+    }
+
+    function generateTunnel(trackId, composition, flipMedia = false) {
+      const track = document.getElementById(trackId);
+      let html = "";
+      for (let clone = 0; clone < CONFIG.cloneCount; clone++) {
+        composition.forEach(item => {
+          const cloneLeft = item.left + (clone + 1) * CONFIG.blockLength;
+          const flip = flipMedia ? " scaleX(-1)" : "";
+          // Výšku nechávám auto kvůli původnímu chování/natural ratio. Mění se jen mobilní kompozice výše.
+          html += `<article class="t-card" data-left="${cloneLeft}" data-media-id="${item.id}" data-video="${item.isVideo ? 1 : 0}" style="width:${item.width}px;height:auto;top:${item.top}vh;left:${cloneLeft}px;z-index:${item.zIndex};transform:translateY(-50%) translateZ(${item.z}px) rotateZ(${item.rotate}deg)${flip};">${mediaMarkup(item)}</article>`;
+        });
+      }
+      track.innerHTML = html;
+    }
+
+    const leftComposition  = buildComposition(CONFIG.leftSeed, "left");
+    const rightComposition = buildComposition(CONFIG.rightSeed, "right");
+    // Obousměrná separace — ani left→right ani right→left nesmí mít kolize
+    separateMatchingMedia(leftComposition,  rightComposition);
+    separateMatchingMedia(rightComposition, leftComposition);
+    // Druhý průchod pro případ že první separace způsobila nové kolize
+    separateMatchingMedia(leftComposition,  rightComposition);
+    separateMatchingMedia(rightComposition, leftComposition);
+
+    generateTunnel("tunnel-track-left",  leftComposition,  false);
+    generateTunnel("tunnel-track-right", rightComposition, true);
+
+    const tracks = [
+      document.getElementById("tunnel-track-left"),
+      document.getElementById("tunnel-track-right"),
+    ];
+
+    /* =========================================================
+       MEDIA ENTRY REGISTRIES
+       ========================================================= */
+    const imageEntries = [...document.querySelectorAll("img.t-media")].map(img => ({
+      img, card: img.closest(".t-card"),
+      src: img.dataset.src, left: Number(img.closest(".t-card").dataset.left),
+      prepared: false,
+    }));
+
+    const videoEntries = [...document.querySelectorAll(".t-video")].map(video => ({
+      video, card: video.closest(".t-card"),
+      src: video.dataset.src, left: Number(video.closest(".t-card").dataset.left),
+      prepared: false, playing: false, wantsPlay: false, retryTimer: null,
+    }));
+
+    /* =========================================================
+       SCROLL STATE
+       ========================================================= */
+    let scrollPos = 0;
+    let scrollVel = 0;
+    let scrollRendered = 0;
+    let currentMovement = 0;
+    let rafId = null;
+    let mediaManageScheduled = false;
+    let lastManagedAt = -9999;
+    const MANAGE_DELTA = 100;
+
+    const LERP = 0.10;
+    const FRICTION = 0.88;
+
+    function clampScroll(v) {
+      const max = CONFIG.blockLength * 1000;
+      return ((v % max) + max) % max;
+    }
+
+    function effectivePos(left) {
+      return left - CONFIG.blockLength - currentMovement;
+    }
+
+    /* =========================================================
+       IMAGE MANAGEMENT
+       — Důležité: fotkám po načtení už nikdy nesmažeme src ani opacity.
+         Tím se odstraní černé probliknutí při návratu do stejné části tunelu.
+         Lazy-load pořád zůstává: nenačítáme vše hned, jen už hotové fotky držíme.
+       ========================================================= */
+    function showMedia(el) {
+      el.style.visibility = "";
+      // Dáme prohlížeči jeden frame než přidáme třídu (aby transition proběhla)
+      requestAnimationFrame(() => el.classList.add("is-visible"));
+    }
+
+    function hideMedia(el) {
+      el.classList.remove("is-visible");
+    }
+
+    function prepareImage(entry, eager) {
+      if (entry.prepared) return;
+      const { img } = entry;
+      img.style.visibility = "";
+      if (eager) { img.loading = "eager"; img.fetchPriority = "high"; }
+
+      const reveal = () => showMedia(img);
+      img.addEventListener("load",  reveal, { once: true });
+      img.addEventListener("error", reveal, { once: true }); // graceful
+      if (img.getAttribute("src") !== entry.src) img.src = entry.src;
+      if (img.complete && img.naturalWidth > 0) showMedia(img);
+      entry.prepared = true;
+    }
+
+    function releaseImage(entry) {
+      // Záměrně no-op: dřívější removeAttribute("src") způsoboval černé probliknutí
+      // a opakované dekódování obrázků. Jakmile se fotka jednou načte, zůstane připravená.
+      if (entry.prepared && entry.img.complete) entry.img.classList.add("is-visible");
+    }
+
+    function manageImages() {
+      const PREPARE_NEAR = CONFIG.isMobileCorridor ? -2600 : -2400;
+      const PREPARE_FAR  = CONFIG.imagePrepareDistance;
+
+      const candidates = [];
+      imageEntries.forEach(entry => {
+        const pos = effectivePos(entry.left);
+        if (pos < PREPARE_NEAR || pos > PREPARE_FAR) return;
+        candidates.push({ entry, score: Math.abs(pos - CONFIG.focusPoint) });
+      });
+
+      candidates.sort((a, b) => a.score - b.score);
+      candidates.slice(0, CONFIG.maxPreparedImages).forEach(({ entry }, i) => {
+        prepareImage(entry, i < CONFIG.initialImageCount);
+      });
+    }
+
+    /* =========================================================
+       VIDEO MANAGEMENT
+       ========================================================= */
+    let userHasInteracted = false;
+    const pendingPlays = new Set();
+
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach(evt =>
+      window.addEventListener(evt, () => {
+        if (userHasInteracted) return;
+        userHasInteracted = true;
+        scheduleMediaManage(true);
+        const queued = [...pendingPlays];
+        pendingPlays.clear();
+        queued.forEach(e => { if (e.wantsPlay) tryPlay(e); });
+      }, { once: true, passive: true })
+    );
+
+    function silenceVideo(v) {
+      v.muted = true; v.defaultMuted = true; v.volume = 0;
+      v.controls = false; v.playsInline = true; v.loop = true;
+      v.removeAttribute("controls");
+    }
+
+    function prepareVideo(entry) {
+      if (entry.prepared) return;
+      const { video, src } = entry;
+      silenceVideo(video);
+      video.src = src;
+      video.preload = "auto";
+      video.load();
+      // Zobrazíme až po prvním framu
+      const onFrame = () => showMedia(video);
+      video.addEventListener("loadeddata", onFrame, { once: true });
+      video.addEventListener("canplay",    onFrame, { once: true });
+      if (video.readyState >= 2) showMedia(video);
+      entry.prepared = true;
+    }
+
+    function releaseVideo(entry) {
+      if (!entry.prepared) return;
+      clearTimeout(entry.retryTimer); entry.retryTimer = null;
+      entry.wantsPlay = false; entry.playing = false; entry.prepared = false;
+      const { video } = entry;
+      if (!video.paused) video.pause();
+      hideMedia(video);
+      setTimeout(() => {
+        if (!entry.prepared) { video.removeAttribute("src"); video.load(); }
+      }, 350);
+    }
+
+    function tryPlay(entry) {
+      if (!entry.wantsPlay || document.hidden) return;
+      if (!userHasInteracted) { pendingPlays.add(entry); return; }
+      const { video } = entry;
+      silenceVideo(video);
+      if (!entry.prepared) prepareVideo(entry);
+      const p = video.play();
+      if (p?.then) {
+        p.then(() => { entry.playing = true; pendingPlays.delete(entry); })
+         .catch(() => {
+           entry.playing = false;
+           if (entry.wantsPlay && !document.hidden) {
+             clearTimeout(entry.retryTimer);
+             if (!userHasInteracted) { pendingPlays.add(entry); return; }
+             entry.retryTimer = setTimeout(() => { entry.retryTimer = null; tryPlay(entry); }, 500);
+           }
+         });
+      }
+    }
+
+    function startVideo(entry) {
+      entry.wantsPlay = true;
+      prepareVideo(entry);
+      if (!entry.playing) tryPlay(entry);
+    }
+
+    function stopVideo(entry, release = false) {
+      clearTimeout(entry.retryTimer); entry.retryTimer = null;
+      entry.wantsPlay = false; entry.playing = false;
+      if (!entry.video.paused) entry.video.pause();
+      if (release) releaseVideo(entry);
+    }
+
+    videoEntries.forEach(entry => {
+      silenceVideo(entry.video);
+      entry.video.addEventListener("playing", () => { entry.playing = true; });
+      entry.video.addEventListener("ended",   () => {
+        entry.playing = false;
+        if (entry.wantsPlay) { try { entry.video.currentTime = 0; } catch(e){} tryPlay(entry); }
+      });
+      entry.video.addEventListener("stalled", () => {
+        if (entry.wantsPlay && !entry.retryTimer)
+          entry.retryTimer = setTimeout(() => { entry.retryTimer = null; tryPlay(entry); }, 700);
+      });
+    });
+
+    function manageVideos() {
+      const PREPARE_NEAR = -2200;
+      const PREPARE_FAR  = CONFIG.videoPrepareDistance;
+      const RELEASE_NEAR = -3000;
+      const RELEASE_FAR  = CONFIG.videoPrepareDistance + 1000;
+
+      const candidates = [];
+      videoEntries.forEach(entry => {
+        const pos = effectivePos(entry.left);
+        if (pos < RELEASE_NEAR || pos > RELEASE_FAR) { stopVideo(entry, true); return; }
+        if (pos < PREPARE_NEAR || pos > PREPARE_FAR) return;
+        const inPlay = pos > -CONFIG.focusPoint && pos < CONFIG.videoPlayDistance;
+        candidates.push({ entry, score: Math.abs(pos - CONFIG.focusPoint), inPlay });
+      });
+      candidates.sort((a, b) => a.score - b.score);
+
+      const prepSet = new Set(candidates.slice(0, CONFIG.maxPreparedVideos).map(c => c.entry));
+      // Vždy hrajeme nejbližší video(a) i když nejsou v inPlay zóně
+      const playSet = new Set(
+        candidates
+          .filter((c, i) => c.inPlay || i < CONFIG.maxPlayingVideos)
+          .slice(0, CONFIG.maxPlayingVideos)
+          .map(c => c.entry)
+      );
+
+      candidates.forEach(({ entry }) => {
+        if (playSet.has(entry))       startVideo(entry);
+        else if (prepSet.has(entry))  { prepareVideo(entry); if (entry.wantsPlay) stopVideo(entry, false); }
+        else                          stopVideo(entry, true);
+      });
+    }
+
+    /* =========================================================
+       UNIFIED MEDIA MANAGE — throttled
+       ========================================================= */
+    function scheduleMediaManage(force) {
+      if (force) {
+        manageImages(); manageVideos();
+        lastManagedAt = currentMovement;
+        return;
+      }
+      if (mediaManageScheduled) return;
+      if (Math.abs(currentMovement - lastManagedAt) < MANAGE_DELTA) return;
+      mediaManageScheduled = true;
+      requestAnimationFrame(() => {
+        mediaManageScheduled = false;
+        manageImages(); manageVideos();
+        lastManagedAt = currentMovement;
+      });
+    }
+
+    /* =========================================================
+       RENDER LOOP
+       ========================================================= */
+    function render() {
+      rafId = null;
+
+      if (Math.abs(scrollVel) > 0.4) {
+        scrollPos = clampScroll(scrollPos + scrollVel);
+        scrollVel *= FRICTION;
+      } else {
+        scrollVel = 0;
+      }
+
+      const diff = scrollPos - scrollRendered;
+      const halfMax = CONFIG.blockLength * 500;
+      const lerpDiff = Math.abs(diff) > halfMax ? diff - Math.sign(diff) * CONFIG.blockLength * 1000 : diff;
+      scrollRendered = clampScroll(scrollRendered + lerpDiff * LERP);
+
+      currentMovement = (scrollRendered * CONFIG.scrollSpeed) % CONFIG.blockLength;
+      const x = (-CONFIG.blockLength - currentMovement).toFixed(2);
+      tracks[0].style.transform = `translate3d(${x}px,0,0)`;
+      tracks[1].style.transform = `translate3d(${x}px,0,0)`;
+
+      scheduleMediaManage(false);
+
+      const moving = Math.abs(scrollPos - scrollRendered) > 0.3 || Math.abs(scrollVel) > 0.4;
+      if (moving) {
+        rafId = requestAnimationFrame(render);
+      } else {
+        scrollRendered = scrollPos;
+        scheduleMediaManage(true);
+      }
+    }
+
+    function kickRender() {
+      if (!rafId) rafId = requestAnimationFrame(render);
+    }
+
+    /* =========================================================
+       INPUT HANDLERS
+       ========================================================= */
+    window.addEventListener("wheel", e => {
+      if (document.body.classList.contains("menu-open")) return;
+      e.preventDefault();
+      const delta = Math.abs(e.deltaY) > 100 ? Math.sign(e.deltaY) * 100 : e.deltaY;
+      scrollVel += delta * 0.9;
+      scrollPos = clampScroll(scrollPos + delta * 0.4);
+      kickRender();
+    }, { passive: false });
+
+    let pStartY = null, pLastY = null, pVelY = 0;
+
+    function isUI(target) {
+      return Boolean(target.closest(".nav-panel, .bottom-interface, a, button"));
+    }
+
+    window.addEventListener("pointerdown", e => {
+      if (isUI(e.target)) return;
+      pStartY = e.clientY; pLastY = e.clientY; pVelY = 0;
+    }, { passive: true });
+
+    window.addEventListener("pointermove", e => {
+      if (pStartY === null || document.body.classList.contains("menu-open")) return;
+      const delta = pLastY - e.clientY;
+      if (Math.abs(delta) > 2) {
+        e.preventDefault();
+        pVelY = delta;
+        scrollPos = clampScroll(scrollPos + delta * CONFIG.dragMultiplier);
+        pLastY = e.clientY;
+        kickRender();
+      }
+    }, { passive: false });
+
+    window.addEventListener("pointerup", () => {
+      if (pStartY !== null) { scrollVel += pVelY * CONFIG.dragMultiplier * 0.4; kickRender(); }
+      pStartY = null; pLastY = null; pVelY = 0;
+    });
+    window.addEventListener("pointercancel", () => { pStartY = null; pLastY = null; pVelY = 0; });
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        document.body.classList.remove("menu-open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        if (floatingAddress) floatingAddress.style.opacity = "1";
+        return;
+      }
+      if (document.body.classList.contains("menu-open")) return;
+      const step = 380;
+      if (["ArrowDown","PageDown"," "].includes(e.key)) { scrollPos = clampScroll(scrollPos + step); kickRender(); }
+      if (["ArrowUp","PageUp"].includes(e.key))         { scrollPos = clampScroll(scrollPos - step); kickRender(); }
+    });
+
+    /* =========================================================
+       UI CONTROLS
+       ========================================================= */
+    const preloader      = document.getElementById("preloader");
+    const menuToggle     = document.getElementById("menuToggle");
+    const floatingAddress = document.querySelector(".floating-address");
+
+    menuToggle.addEventListener("click", () => {
+      const open = !document.body.classList.contains("menu-open");
+      document.body.classList.toggle("menu-open", open);
+      menuToggle.setAttribute("aria-expanded", String(open));
+      if (floatingAddress) floatingAddress.style.opacity = open ? "0" : "1";
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) videoEntries.forEach(e => stopVideo(e, false));
+      else { scheduleMediaManage(true); kickRender(); }
+    });
+
+    /* =========================================================
+       INITIAL IMAGE PRELOAD
+       Načteme velký počet fotek před zobrazením tunelu,
+       aby byl tunel při prvním zobrazení plně pokrytý.
+       ========================================================= */
+    function prioritizeInitialImages() {
+      // Spočítáme efektivní pozici každého obrázku od středu pohledu (focusPoint)
+      const scored = imageEntries.map(e => ({
+        e, d: Math.abs(effectivePos(e.left) - CONFIG.focusPoint)
+      }));
+      scored.sort((a, b) => a.d - b.d);
+
+      // Načteme 3× initialImageCount — pokryjeme celý viditelný tunel i za ním
+      const count = Math.min(CONFIG.initialImageCount * 3, imageEntries.length);
+      scored.slice(0, count).forEach(({ e }, i) => {
+        // První třetina = eager (vysoká priorita), zbytek = lazy
+        prepareImage(e, i < CONFIG.initialImageCount);
+      });
+    }
+
+    function waitForImages(entries, timeout = 2500) {
+      if (!entries.length) return Promise.resolve();
+      return Promise.allSettled(entries.map(e => new Promise(resolve => {
+        const img = e.img;
+        if (img.complete && img.naturalWidth > 0) { resolve(); return; }
+        let done = false;
+        const fin = () => { if (!done) { done = true; resolve(); } };
+        img.addEventListener("load",  fin, { once: true });
+        img.addEventListener("error", fin, { once: true });
+        setTimeout(fin, timeout);
+      })));
+    }
+
+    /* =========================================================
+       VIDEO WARMUP
+       ========================================================= */
+    const uniqueVideoPaths = [...new Set(files.filter(f => f.endsWith(".mp4")))];
+    function warmVideoCache() {
+      uniqueVideoPaths.slice(0, CONFIG.warmupCriticalVideos).forEach(src => {
+        const v = document.createElement("video");
+        v.muted = true; v.defaultMuted = true; v.volume = 0;
+        v.src = src; v.preload = "metadata"; v.playsInline = true;
+        v.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;";
+        document.body.appendChild(v);
+        v.load();
+      });
+    }
+
+    /* =========================================================
+       BOOT SEQUENCE
+       ========================================================= */
+    kickRender();
+    prioritizeInitialImages();
+
+    const bootStart = performance.now();
+    const preparedEntries = imageEntries.filter(e => e.prepared);
+
+    waitForImages(preparedEntries).finally(() => {
+      const elapsed   = performance.now() - bootStart;
+      const remaining = Math.max(0, CONFIG.preloaderMinimumMs - elapsed);
+      setTimeout(() => {
+        preloader.classList.add("is-hidden");
+        scheduleMediaManage(true);
+        warmVideoCache();
+        setInterval(() => scheduleMediaManage(false), CONFIG.retryIntervalMs);
+        kickRender();
+      }, remaining);
+    });
+  </script>
+</body>
+</html>
